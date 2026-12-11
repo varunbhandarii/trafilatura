@@ -270,7 +270,6 @@ def test_author_from_markup(doc, expected):
         ('<link rel="canonical" href="https://example.org"/>', None),
         ('<meta name="twitter:url" content="https://example.org"/>', None),
         ('<link rel="alternate" hreflang="x-default" href="https://example.org"/>', None),
-        ('<link rel="canonical" href="/article/medical-record"/>', "https://example.org"),
         ('<base href="https://example.org" target="_blank"/>', None),
         # the first og:url wins
         (
@@ -314,6 +313,27 @@ def test_url(head, default_url):
 )
 def test_extract_url(head, expected):
     assert extract_url(html.fromstring(head_page(head))) == expected
+
+
+@pytest.mark.parametrize(
+    ("head", "default_url", "expected"),
+    [
+        (
+            '<link rel="canonical" href="/article/medical-record"/>',
+            "https://example.org",
+            "https://example.org/article/medical-record",
+        ),
+        # the page URL is the base, not the host of an image on a CDN
+        (
+            '<meta property="og:image" content="https://cdn.example.net/i.png"/><link rel="canonical" href="/news/post"/>',
+            "https://www.example.org/news/post?utm_source=feed",
+            "https://www.example.org/news/post",
+        ),
+    ],
+)
+def test_relative_canonical_url(head, default_url, expected):
+    "A relative canonical link is resolved against the page URL."
+    assert extract_metadata(head_page(head), default_url).url == expected
 
 
 URL = "https://example.org/?region=us&section=2&times=3&literal=&amp;copy;"

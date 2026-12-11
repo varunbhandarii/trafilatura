@@ -34,7 +34,7 @@ from .json_metadata import (
     normalize_json_values,
 )
 from .settings import Document, set_date_params
-from .utils import HTML_STRIP_TAGS, language_code, load_html, trim
+from .utils import HTML_STRIP_TAGS, language_code, load_html, safe_relative_url, trim
 from .xpaths import (
     AUTHOR_DISCARD_XPATHS,
     AUTHOR_XPATHS,
@@ -489,7 +489,10 @@ def extract_url(tree: HtmlElement, default_url: str | None = None) -> str | None
     # protocol-relative URL: only the scheme is missing
     if url and url.startswith("//"):
         url = f"https:{url}"
-    # fix relative URLs
+    # relative URL: resolved against the page URL if known, an og:image can be on another host
+    elif url and url.startswith("/") and default_url:
+        url = safe_relative_url(default_url, url)
+    # else prepend the host of an og: or twitter: URL
     elif url and url.startswith("/"):
         for element in tree.iterfind(".//head//meta[@content]"):
             attrtype = element.get("name") or element.get("property") or ""
